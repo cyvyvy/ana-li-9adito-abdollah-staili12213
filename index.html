@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Football Prediction 42 - 3D Edition</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://unpkg.com/aos@2.3.1/dist/aos.css" rel="stylesheet">
+    <script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/feather-icons/dist/feather.min.js"></script>
+    <script src="https://unpkg.com/feather-icons"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.132.2/build/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/vanta@latest/dist/vanta.globe.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800;900&display=swap');
+        
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+            min-height: 100vh;
+            color: #fff;
+            overflow-x: hidden;
+        }
+        
+        .glass-card {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 16px;
+            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.1);
+        }
+        
+        .prediction-card {
+            transform: perspective(1000px) rotateX(5deg) rotateY(0deg);
+            transition: all 0.5s ease;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3),
+                        0 0 0 1px rgba(255, 255, 255, 0.1),
+                        0 0 20px rgba(98, 0, 234, 0.3);
+        }
+        
+        .prediction-card:hover {
+            transform: perspective(1000px) rotateX(0deg) rotateY(0deg) translateY(-10px);
+            box-shadow: 0 30px 60px rgba(0, 0, 0, 0.4),
+                        0 0 0 1px rgba(255, 255, 255, 0.2),
+                        0 0 30px rgba(98, 0, 234, 0.5);
+        }
+        
+        .input-field {
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 12px;
+            color: white;
+            transition: all 0.3s ease;
+        }
+        
+        .input-field:focus {
+            background: rgba(255, 255, 255, 0.15);
+            border-color: rgba(98, 0, 234, 0.8);
+            box-shadow: 0 0 0 3px rgba(98, 0, 234, 0.3);
+            outline: none;
+        }
+        
+        .glow-text {
+            text-shadow: 0 0 10px rgba(255, 255, 255, 0.7),
+                         0 0 20px rgba(98, 0, 234, 0.5),
+                         0 0 30px rgba(98, 0, 234, 0.3);
+        }
+        
+        .btn-primary {
+            background: linear-gradient(45deg, #6200ea, #9c27b0);
+            box-shadow: 0 4px 15px rgba(98, 0, 234, 0.4);
+            transition: all 0.3s ease;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(98, 0, 234, 0.6);
+        }
+        
+        .animated-bg {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+        }
+        
+        .floating {
+            animation: float 6s ease-in-out infinite;
+        }
+        
+        @keyframes float {
+            0% { transform: translateY(0px); }
+            50% { transform: translateY(-20px); }
+            100% { transform: translateY(0px); }
+        }
+        
+        .pulse {
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(98, 0, 234, 0.7); }
+            70% { box-shadow: 0 0 0 20px rgba(98, 0, 234, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(98, 极, 234, 0); }
+        }
+        
+        .stats-textarea {
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 12px;
+            color: white;
+            padding: 12px;
+            width: 100%;
+            min-height: 150px;
+            resize: vertical;
+            transition: all 0.3s ease;
+        }
+        
+        .stats-textarea:focus {
+            background: rgba(255, 255, 255, 0.15);
+            border-color: rgba(98, 0, 234, 0.8);
+            box-shadow: 0 0 0 3px rgba(98, 0, 234, 0.3);
+            outline: none;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center py-12 px-4">
+    <div id="vanta-bg" class="animated-bg"></div>
+    
+    <div class="max-w-4xl w-full mx-auto z-10">
+        <div class="text-center mb-12" data-aos="fade-down">
+            <h1 class="text-4xl md:text-6xl font-bold mb-4 glow-text">⚽ Football Prediction 42</h1>
+            <p class="text-xl text-gray-300">Enter match statistics to get a 3D-enhanced prediction</p>
+        </div>
+        
+        <div class="grid md:grid-cols-2 gap-8 mb-12">
+            <!-- Input Form -->
+            <div class="glass-card p-8 rounded-2xl" data-aos="fade-right">
+                <h2 class="text-2xl font-bold mb-6 text-center">Match Statistics</h2>
+                
+                <form id="predictionForm" class="space-y-6">
+                    <div>
+                        <label class="block text-sm font-medium mb-2">📊 Paste Match Statistics</label>
+                        <textarea id="statsInput" class="stats-textarea" placeholder="Paste all match statistics here..." required></textarea>
+                    </div>
+                    
+                    <button type="submit" class="w-full py-3 px-6 rounded-xl btn-primary font-semibold text-lg">
+                        🔮 Generate Prediction
+                    </button>
+                </form>
+            </div>
+            
+            <!-- Prediction Result -->
+            <div class="glass-card p-8 rounded-2xl prediction-card flex items-center justify-center" data-aos="fade-left" id="resultContainer">
+                <div class="text-center" id="predictionResult">
+                    <div class="p-6 rounded-full bg-gradient-to-br from-purple-900 to-indigo-900 inline-block mb-6 pulse">
+                        <i data-feather="help-circle" class="w-16 h-16 text-white"></i>
+                    </div>
+                    <h3 class="text-xl font-semibold mb-2">Your Prediction Awaits</h3>
+                    <p class="text-gray-300">Paste match statistics and click "Generate Prediction" to see your 3D-enhanced football prediction</p>
+                </div>
+            </div>
+        </div>
+        
+        <!-- History Section -->
+        <div class="glass-card p-8 rounded-2xl" data-aos="fade-up">
+            <h2 class="text-2xl font-bold mb-6 text-center">Prediction History</h2>
+            <div class="overflow-x-auto">
+                <table class="w-full" id="historyTable">
+                    <thead>
+                        <tr class="border-b border-gray-700">
+                            <th class="py-3 px-4 text-left">Features</th>
+                            <th class="py-3 px-4 text-left">Sum</th>
+                            <th class="py-3 px-4 text-left">Avg</th>
+                            <th class="py-3 px-4 text-left">Code</th>
+                            <th class="py-3 px-4 text-left">Prediction</th>
+                            <th class="py-3 px-4 text-left">Date</th>
+                        </tr>
+                    </thead>
+                    <tbody id="historyBody">
+                        <!-- History will be populated here -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Initialize AOS
+        AOS.init({
+            duration: 1000,
+            once: true,
+            offset: 100,
+        });
+
+        // Initialize Vanta.js
+        VANTA.GLOBE({
+            el: "#vanta-bg",
+            mouseControls: true,
+            touchControls: true,
+            gyroControls: false,
+            minHeight: 200.00,
+            minWidth: 200.00,
+            scale: 1.00,
+            scaleMobile: 1.00,
+            color: 0x7e3ff2,
+            backgroundColor: 0x0f0c29,
+            size: 0.9
+        });
+
+        // Initialize Feather Icons
+        feather.replace();
+        
+        // Prediction data (42 patterns)
+        const predictions = {
+            1: "MMT", 2: "2//1", 3: "2MT", 4: "1FT", 5: "1//0", 
+            6: "XH", 7: "0//0", 8: "01/2", 9: "2//2", 10: "P2.5",
+            11: "PRO E1", 12: "XFT", 13: "M1.5", 14: "P1.5", 15: "X/P", 
+            16: "1/M", 17: "P4", 18: "2/P", 19: "1//2", 20: "2/M", 
+            21: "M3.5", 22: "PRO E2", 23: "X/M", 24: "0-1 B", 25: "1H", 
+            26: "PMT", 27: "XMT", 28: "2FT", 29: "bb", 30: "0//1", 
+            31: "2-3 BUT", 32: "1/P", 33: "DC 1X", 34: "2/1", 35: "+4B", 
+            36: "AB", 37: "1//1", 38: "M2.5", 39: "DC 12", 40: "2H", 
+            41: "DC X2", 42: "1MT/P.05"
+        };
+
+        // Handle form submission
+        document.getElementById('predictionForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            // Get form values
+            const rawText = document.getElementById('statsInput').value;
+            
+            if (!rawText.trim()) {
+                alert("⚠️ You must paste statistics!");
+                return;
+            }
+
+            // Extract all numbers
+            let numbers = rawText.match(/\d+(\.\d+)?/g);
+            if (!numbers) {
+                alert("No numbers found!");
+                return;
+            }
+            numbers = numbers.map(Number);
+
+            // Calculate index
+            let total = numbers.reduce((a, b) => a + b, 0);
+            let avg = total / numbers.length;
+            let score = total * avg;
+            let choice = Math.floor(score) % 42 + 1;
+            let predictionText = predictions[choice];
+            let timestamp = new Date().toLocaleString();
+            
+            // Display result
+            const resultContainer = document.getElementById('resultContainer');
+            resultContainer.innerHTML = `
+                <div class="text-center w-full">
+                    <div class="floating mb-6">
+                        <div class="p-6 rounded-full bg-gradient-to-br from-green-600 to-emerald-500 inline-block">
+                            <i data-feather="target" class="w-16 h-16 text-white"></i>
+                        </div>
+                    </div>
+                    <h3 class="text-2xl font-bold mb-2 glow-text">Prediction #${choice}</h3>
+                    <div class="grid grid-cols-2 gap-4 mb-4">
+                        <div class="glass-card p-3 rounded-lg">
+                            <p class="text-sm text-gray-300">Features</p>
+                            <p class="text-lg font-semibold">${numbers.length}</p>
+                        </div>
+                        <div class="glass-card p-3 rounded-lg">
+                            <p class="text-sm text-gray-300">Sum</p>
+                            <p class="text-lg font-semibold">${total.toFixed(2)}</p>
+                        </div>
+                        <div class="glass-card p-3 rounded-lg">
+                            <p class="text-sm text-gray-300">Average</p>
+                            <p class="text-lg font-semibold">${avg.toFixed(2)}</p>
+                        </div>
+                        <div class="glass-card p-3 rounded-lg">
+                            <p class="text-sm text-gray-300">Score</p>
+                            <p class="text-lg font-semibold">${score.toFixed(2)}</p>
+                        </div>
+                    </div>
+                    <p class="text-xl mb-4 bg-gray-800 p-4 rounded-xl highlight">${predictionText}</p>
+                    <p class="text-gray-400 text-sm">Generated: ${timestamp}</p>
+                </div>
+            `;
+            
+            feather.replace();
+            
+            // Add to history
+            addToHistory(numbers.length, total, avg, choice, predictionText, timestamp);
+        });
+        
+        // Add prediction to history
+        function addToHistory(features, sum, avg, code, prediction, timestamp) {
+            const historyBody = document.getElementById('historyBody');
+            const newRow = document.createElement('tr');
+            newRow.className = 'border-b border-gray-700 hover:bg-gray-800 transition-colors';
+            newRow.innerHTML = `
+                <td class="py-3 px-4">${features}</td>
+                <td class="py-3 px-4">${sum.toFixed(2)}</td>
+                <td class="py-3 px-4">${avg.toFixed(2)}</td>
+                <td class="py-3 px-4">${code}</td>
+                <td class="py-3 px-4">${prediction}</td>
+                <td class="py-3 px-4">${timestamp}</td>
+            `;
+            
+            historyBody.insertBefore(newRow, historyBody.firstChild);
+            
+            // Limit history to 10 entries
+            if (historyBody.children.length > 10) {
+                historyBody.removeChild(historyBody.lastChild);
+            }
+        }
+    </script>
+</body>
+</html>
